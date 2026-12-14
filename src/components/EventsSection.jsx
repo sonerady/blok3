@@ -20,17 +20,8 @@ function parseDate(dateStr) {
   }
 }
 
-function getCountryFlag(country) {
-  const flags = {
-    'Almanya': '🇩🇪',
-    'Avusturya': '🇦🇹',
-    'Hollanda': '🇳🇱',
-    'İngiltere': '🇬🇧',
-    'Azerbaycan': '🇦🇿',
-    'Türkiye': '🇹🇷',
-  }
-  return flags[country] || ''
-}
+// Bayrak ayrı görsel olarak gelir; şehir adına elle yazılmış emoji bayraklar ikinci kez görünmesin
+const withoutFlag = (text) => (text || '').replace(/\p{Regional_Indicator}/gu, '').trim()
 
 export default function EventsModal({ isOpen, onClose }) {
   const [events, setEvents] = useState([])
@@ -112,8 +103,10 @@ export default function EventsModal({ isOpen, onClose }) {
 
                       <div className="event-info">
                         <div className="event-city-row">
-                          <span className="event-flag">{getCountryFlag(event.country)}</span>
-                          <span className="event-city">{event.city}</span>
+                          {event.country_code && (
+                            <img className="event-flag" src={`/flags/${event.country_code.toLowerCase()}.svg`} alt="" width="24" height="18" />
+                          )}
+                          <span className="event-city">{withoutFlag(event.city)}</span>
                           <span className="event-country">{event.country}</span>
                         </div>
                         <span className="event-venue">{event.venue}</span>
