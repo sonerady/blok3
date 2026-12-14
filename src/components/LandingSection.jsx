@@ -12,6 +12,7 @@ import landingBgVideo from "../assets/section_v1_background_video_v4.mp4";
 import landingBgPoster from "../assets/section_v1_video_poster.webp";
 import landingFront from "../assets/section_v1_front.webp";
 import landingFrontMobile from "../assets/section_v1_front_mobile.webp";
+import { countries, dialCode } from "../data/countries";
 // import secondVideo from "../assets/second_video.mp4";
 // import secondFrontDesktop from "../assets/second_front.webp";
 // import secondFrontMobile from "../assets/second_front_mobile.webp";
@@ -160,8 +161,10 @@ export default function LandingSection({ containerRef, onEventsOpen, isActive, o
     lastName: "",
     email: "",
     phone: "",
+    country: "TR",
     city: "",
   });
+  const inTurkey = formData.country === "TR";
   const [key, setKey] = useState(0);
   const [titleKey, setTitleKey] = useState(0);
   const [videoEnded, setVideoEnded] = useState(false);
@@ -263,7 +266,7 @@ export default function LandingSection({ containerRef, onEventsOpen, isActive, o
       await fetch("/api/blok3/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, phoneCode: dialCode(formData.country) }),
       });
     } catch (err) {
       // sessizce devam et
@@ -380,45 +383,70 @@ export default function LandingSection({ containerRef, onEventsOpen, isActive, o
                 }
                 required
               />
+              <select
+                className="entry-input entry-select"
+                aria-label="Ülke"
+                value={formData.country}
+                onChange={(e) =>
+                  setFormData({ ...formData, country: e.target.value, city: "", phone: "" })
+                }
+                required
+              >
+                {countries.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
               <div className="entry-phone-row">
-                <span className="entry-phone-prefix">+90</span>
+                <span className="entry-phone-prefix">{dialCode(formData.country)}</span>
                 <input
                   className="entry-input"
                   type="tel"
                   inputMode="numeric"
-                  placeholder="xxx xxx xxxx"
-                  maxLength={12}
+                  placeholder={inTurkey ? "xxx xxx xxxx" : "Telefon"}
+                  maxLength={inTurkey ? 12 : 14}
                   value={formData.phone}
                   onChange={(e) => {
-                    const digits = e.target.value
-                      .replace(/\D/g, "")
-                      .slice(0, 10);
-                    const parts = [
-                      digits.slice(0, 3),
-                      digits.slice(3, 6),
-                      digits.slice(6, 10),
-                    ].filter(Boolean);
-                    setFormData({ ...formData, phone: parts.join(" ") });
+                    const digits = e.target.value.replace(/\D/g, "");
+                    const phone = inTurkey
+                      ? [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6, 10)].filter(Boolean).join(" ")
+                      : digits.slice(0, 14);
+                    setFormData({ ...formData, phone });
                   }}
                 />
               </div>
-              <select
-                className="entry-input entry-select"
-                value={formData.city}
-                onChange={(e) =>
-                  setFormData({ ...formData, city: e.target.value })
-                }
-                required
-              >
-                <option value="" disabled>
-                  Şehir seç
-                </option>
-                {cities.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
+              {inTurkey ? (
+                <select
+                  className="entry-input entry-select"
+                  value={formData.city}
+                  onChange={(e) =>
+                    setFormData({ ...formData, city: e.target.value })
+                  }
+                  required
+                >
+                  <option value="" disabled>
+                    Şehir seç
                   </option>
-                ))}
-              </select>
+                  {cities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className="entry-input"
+                  type="text"
+                  placeholder="Şehir"
+                  maxLength={80}
+                  value={formData.city}
+                  onChange={(e) =>
+                    setFormData({ ...formData, city: e.target.value })
+                  }
+                  required
+                />
+              )}
 
               <button type="submit" className="entry-btn" disabled={loading}>
                 {loading ? (

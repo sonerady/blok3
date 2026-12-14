@@ -40,15 +40,15 @@ function App() {
   useEffect(() => {
     fetch('/api/blok3/links')
       .then((res) => res.json())
-      .then((data) => setLinks(data))
+      .then((data) => Array.isArray(data) && setLinks(data))
       .catch(() => {})
     fetch('/api/blok3/platform-stats')
       .then((res) => res.json())
-      .then((data) => setPlatformStats(data))
+      .then((data) => Array.isArray(data) && setPlatformStats(data))
       .catch(() => {})
     fetch('/api/blok3/concert-stats')
       .then((res) => res.json())
-      .then((data) => setConcertStats(data))
+      .then((data) => Array.isArray(data) && setConcertStats(data))
       .catch(() => {})
     fetch('/api/blok3/promo-section')
       .then((res) => res.json())
@@ -202,11 +202,7 @@ function App() {
 
             <div className="menu-section">
               <span className="menu-section-title">Yaklaşan Etkinlikler</span>
-              <a className="menu-link" href="#" onClick={(e) => {
-                e.preventDefault()
-                setMenuOpen(false)
-                setEventsOpen(true)
-              }}>Konser Takvimi</a>
+              <a className="menu-link" href="/konserler">Konser Takvimi</a>
             </div>
 
             <div className="menu-section">

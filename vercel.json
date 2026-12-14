@@ -5,6 +5,10 @@
       "destination": "https://blok-3-server-production.up.railway.app/api/:path*"
     },
     {
+      "source": "/konserler",
+      "destination": "https://blok-3-server-production.up.railway.app/api/blok3/events/page"
+    },
+    {
       "source": "/belge",
       "destination": "/"
     },
