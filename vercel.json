@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/blok3/auth/:path*",
+      "destination": "/"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://blok-3-server-production.up.railway.app/api/:path*"
     },
@@ -19,6 +23,25 @@
     {
       "source": "/(.*)",
       "destination": "/"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self' https://blok-3-dashboard.vercel.app"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
     }
   ]
 }
