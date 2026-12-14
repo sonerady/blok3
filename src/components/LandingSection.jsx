@@ -139,6 +139,7 @@ const charVariants = {
 
 // Abone ekranı: abone olana bir daha, "abone olmadan devam et" diyene 30 gün çıkmaz.
 const SKIP_DAYS = 30;
+const OTHER_CITY = "__other__";
 
 function remember(key, value) {
   try {
@@ -182,6 +183,25 @@ export default function LandingSection({ containerRef, onEventsOpen, isActive, o
     city: "",
   });
   const inTurkey = formData.country === "TR";
+  // Seçilen ülkenin şehirleri: null = yükleniyor, [] = liste yok (elle yazılır)
+  const [cityList, setCityList] = useState(cities);
+  const [typeCity, setTypeCity] = useState(false);
+  useEffect(() => {
+    if (formData.country === "TR") {
+      setCityList(cities);
+      return;
+    }
+    let current = true;
+    setCityList(null);
+    fetch(`/cities/${formData.country}.json`)
+      .then((res) => res.json())
+      .then((list) => current && setCityList([...list].sort((a, b) => a.localeCompare(b, "tr"))))
+      .catch(() => current && setCityList([]));
+    return () => {
+      current = false;
+    };
+  }, [formData.country]);
+  const writeCity = typeCity || cityList?.length === 0;
   const [key, setKey] = useState(0);
   const [titleKey, setTitleKey] = useState(0);
   const [videoEnded, setVideoEnded] = useState(false);
@@ -408,9 +428,10 @@ export default function LandingSection({ containerRef, onEventsOpen, isActive, o
                 className="entry-input entry-select"
                 aria-label="Ülke"
                 value={formData.country}
-                onChange={(e) =>
-                  setFormData({ ...formData, country: e.target.value, city: "", phone: "" })
-                }
+                onChange={(e) => {
+                  setTypeCity(false);
+                  setFormData({ ...formData, country: e.target.value, city: "", phone: "" });
+                }}
                 required
               >
                 {countries.map((c) => (
@@ -437,30 +458,38 @@ export default function LandingSection({ containerRef, onEventsOpen, isActive, o
                   }}
                 />
               </div>
-              {inTurkey ? (
+              {!writeCity && (
                 <select
                   className="entry-input entry-select"
+                  aria-label="Şehir"
                   value={formData.city}
-                  onChange={(e) =>
-                    setFormData({ ...formData, city: e.target.value })
-                  }
+                  onChange={(e) => {
+                    const other = e.target.value === OTHER_CITY;
+                    setTypeCity(other);
+                    setFormData({ ...formData, city: other ? "" : e.target.value });
+                  }}
+                  disabled={!cityList}
                   required
                 >
                   <option value="" disabled>
-                    Şehir seç
+                    {cityList ? "Şehir seç" : "Şehirler yükleniyor…"}
                   </option>
-                  {cities.map((c) => (
+                  {(cityList || []).map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
                   ))}
+                  {!inTurkey && <option value={OTHER_CITY}>Şehrim listede yok</option>}
                 </select>
-              ) : (
+              )}
+              {writeCity && (
                 <input
                   className="entry-input"
                   type="text"
-                  placeholder="Şehir"
+                  placeholder="Şehrini yaz"
+                  aria-label="Şehir"
                   maxLength={80}
+                  autoFocus={typeCity}
                   value={formData.city}
                   onChange={(e) =>
                     setFormData({ ...formData, city: e.target.value })
@@ -473,7 +502,7 @@ export default function LandingSection({ containerRef, onEventsOpen, isActive, o
                 {loading ? (
                   <span className="entry-btn-spinner" />
                 ) : (
-                  "ABONE OL VE SITEYE GİR"
+                  "ABONE OL VE SİTEYE GİR"
                 )}
               </button>
             </motion.form>
