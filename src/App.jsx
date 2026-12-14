@@ -234,7 +234,7 @@ function App() {
         const audio = audioRef.current
         if (audio) {
           audio.volume = 0.4
-          audio.play()
+          audio.play().catch(() => {}) // dokunmadan açılan sayfada tarayıcı sesi engeller
         }
       }} />
       <CTASection containerRef={containerRef} onGalleryOpen={() => { setIsPlaying(false); setGalleryOpen(true) }} concertStats={concertStats} />

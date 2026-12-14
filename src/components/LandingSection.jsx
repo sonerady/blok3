@@ -137,6 +137,27 @@ const charVariants = {
   },
 };
 
+// Abone ekranı: abone olana bir daha, "abone olmadan devam et" diyene 30 gün çıkmaz.
+const SKIP_DAYS = 30;
+
+function remember(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Depolama kapalıysa (gizli sekme vb.) ekran bir sonraki açılışta yine çıkar
+  }
+}
+
+function hasPassedEntry() {
+  try {
+    if (localStorage.getItem("blok3_subscribed") === "true") return true;
+    const skippedAt = Number(localStorage.getItem("blok3_entry_skipped_at"));
+    return skippedAt > 0 && Date.now() - skippedAt < SKIP_DAYS * 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
+
 export default function LandingSection({ containerRef, onEventsOpen, isActive, onEnter }) {
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   useEffect(() => {
@@ -150,11 +171,7 @@ export default function LandingSection({ containerRef, onEventsOpen, isActive, o
   const sectionRef = useRef(null);
   // const secondVideoRef = useRef(null);
   const bgVideoRef = useRef(null);
-  const [entered, setEntered] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      localStorage.getItem("blok3_subscribed") === "true"
-  );
+  const [entered, setEntered] = useState(hasPassedEntry);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     firstName: "",
@@ -213,7 +230,7 @@ export default function LandingSection({ containerRef, onEventsOpen, isActive, o
     return () => clearInterval(interval);
   }, []);
 
-  // If user already subscribed, trigger onEnter on mount (audio/video)
+  // If the visitor already passed the entry screen, trigger onEnter on mount (audio/video)
   useEffect(() => {
     if (entered && onEnter) onEnter();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -262,22 +279,26 @@ export default function LandingSection({ containerRef, onEventsOpen, isActive, o
   const handleSubscribe = async (e) => {
     e.preventDefault();
     setLoading(true);
+    let saved = false;
     try {
-      await fetch("/api/blok3/subscribe", {
+      const res = await fetch("/api/blok3/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...formData, phoneCode: dialCode(formData.country) }),
       });
-    } catch (err) {
+      saved = res.ok || res.status === 409; // 409: bu e-posta zaten kayıtlı
+    } catch {
       // sessizce devam et
     }
-    localStorage.setItem("blok3_subscribed", "true");
+    // Kayıt ulaşmadıysa hatırlama: sonraki açılışta yeniden abone olabilsin
+    if (saved) remember("blok3_subscribed", "true");
     setLoading(false);
     handleEnter();
   };
 
   const handleSkip = (e) => {
     e.stopPropagation();
+    remember("blok3_entry_skipped_at", String(Date.now()));
     handleEnter();
   };
 
